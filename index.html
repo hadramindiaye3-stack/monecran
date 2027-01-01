@@ -31,6 +31,7 @@ p{margin:0 0 16px}.doux{color:var(--doux);font-size:15px}
 <div id="partager" hidden><h1>Prêt à partager</h1>
 <p>Tout ce qui s'affiche sur ton téléphone sera visible sur l'autre appareil, y compris les notifications.</p>
 <label class="case"><input type="checkbox" id="rec"> Autoriser l'enregistrement de la vidéo</label>
+<p class="doux"><label>Arrêter tout seul après : <select id="duree" style="font:inherit;color:inherit;background:var(--panneau);border:1px solid var(--trait);border-radius:8px;padding:8px"><option value="172800">2 jours</option><option value="604800">1 semaine</option></select></label></p>
 <button class="b" id="go">Partager mon écran</button></div>
 <div id="encours" hidden><h1>Ton écran est partagé</h1><p>Garde cette page ouverte dans Safari. Tu peux arrêter quand tu veux.</p>
 <p id="enreg" class="alerte" hidden>● L'autre appareil enregistre ton écran.</p>
@@ -83,10 +84,11 @@ $('go').onclick=async()=>{erreur('');$('go').disabled=true;
   await pc.setLocalDescription(await pc.createOffer());
   if(pc.iceGatheringState!=='complete')await new Promise(r=>{const t=setTimeout(r,2000);pc.addEventListener('icegatheringstatechange',()=>{if(mien.iceGatheringState==='complete'){clearTimeout(t);r()}})});
   const nom=/iPad/.test(ua)?'iPad':/iPhone/.test(ua)?'iPhone':'navigateur';
-  const rep=await(direct?parCanal:parPage)(JSON.stringify({Token:m[1],Device:nom,Rec:$('rec').checked,SDP:mien.localDescription.sdp}));
+  const rep=await(direct?parCanal:parPage)(JSON.stringify({Token:m[1],Device:nom,Rec:$('rec').checked,Duree:+$('duree').value,SDP:mien.localDescription.sdp}));
   if(rep.erreur)throw Error(rep.erreur==='code'?"Ce QR code a expiré ou a déjà servi. Scanne le nouveau code.":"L'autre appareil a refusé la connexion. Scanne de nouveau le code.");
   await mien.setRemoteDescription({type:'answer',sdp:rep.sdp});
   qualite(env.sender,'q:haute');$('pause').textContent='Mettre en pause';$('enreg').hidden=true;
+  clearTimeout(window.fin);window.fin=setTimeout(finir,(+$('duree').value||172800)*1000);
   voir('encours')
  }catch(e){const p=pc;pc=null;if(p)p.close();if(flux)flux.getTracks().forEach(t=>t.stop());flux=null;erreur(e.message);$('go').disabled=false}};
 </script></html>
